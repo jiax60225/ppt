@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Markdown 幻灯片转换台</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="workbench">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">PPT</span>
+        <div>
+          <h1>Markdown 幻灯片转换台</h1>
+          <p class="brand-sub">单文件离线 HTML 生成与逐页预览</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label class="file-btn">
+          打开 .md
+          <input id="file-input" type="file" accept=".md,.markdown,text/markdown,text/plain" hidden>
+        </label>
+        <label class="file-btn" title="同时导入文稿和同目录相对路径图片">
+          导入文稿目录
+          <input id="dir-input" type="file" webkitdirectory multiple hidden>
+        </label>
+        <button type="button" id="load-sample" class="secondary-btn">载入语法示例</button>
+
+        <div class="theme-picker">
+          <label for="theme-select">主题</label>
+          <select id="theme-select"></select>
+        </div>
+
+        <div class="theme-picker">
+          <label for="density-select">密度</label>
+          <select id="density-select"></select>
+        </div>
+
+        <button type="button" id="auto-split-btn" class="secondary-btn" title="按三级标题与每页长度上限自动插入分页符">智能拆页</button>
+        <button type="button" id="undo-split-btn" class="secondary-btn" hidden>撤销拆页</button>
+        <button type="button" id="render-btn" class="primary-btn">生成预览</button>
+        <button type="button" id="download-btn" class="download-btn" disabled>下载 .html</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane editor-pane" aria-label="Markdown 源稿编辑">
+        <div class="pane-header">
+          <div class="pane-title">
+            <h2>Markdown 源稿</h2>
+            <span id="source-name" class="chip">未命名.md</span>
+          </div>
+          <div class="pane-actions">
+            <button type="button" id="insert-break-btn" class="mini-btn" title="在当前光标处插入分页符 ---">插入分页</button>
+            <span class="hint-text">单独一行 <code>---</code> 分页，前后留空行</span>
+          </div>
+        </div>
+
+        <textarea
+          id="markdown-input"
+          spellcheck="false"
+          placeholder="在此粘贴或输入 Markdown，也可拖拽 .md 与图片文件到此区域。&#10;&#10;# 标题&#10;&#10;---&#10;&#10;## 第二页内容"
+        ></textarea>
+
+        <footer class="pane-footer">
+          <span id="editor-stats">0 字符</span>
+          <span id="asset-stats">未附加本地图片</span>
+        </footer>
+      </section>
+
+      <section class="pane preview-pane" aria-label="幻灯片预览">
+        <div class="pane-header">
+          <div class="pane-title">
+            <h2>幻灯片预览</h2>
+            <span id="preview-status" class="status-badge status-idle">待生成</span>
+          </div>
+          <span id="preview-meta" class="hint-text">点击「生成预览」查看分页效果</span>
+        </div>
+
+        <div id="alert-box" class="alert-box" hidden role="status" aria-live="polite"></div>
+
+        <div class="frame-shell">
+          <div id="empty-preview" class="empty-preview">
+            <p>导入或输入 Markdown，选择主题后点击「生成预览」。</p>
+            <p class="empty-sub">预览与下载使用同一份离线 HTML 输出，切换主题或修改源码后需重新生成。</p>
+          </div>
+          <iframe id="preview-frame" title="幻灯片预览" hidden allowfullscreen></iframe>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

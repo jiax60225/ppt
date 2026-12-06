@@ -1,0 +1,12 @@
+.deck[data-theme="report-light"] {
+  color-scheme: light;
+  --deck-background: #e9edf4;
+  --slide-background: #f9fbfd;
+  --text-color: #263751;
+  --heading-color: #172b4d;
+  --muted-color: #465a73;
+  --accent-color: #2457c5;
+  --border-color: #ced8e6;
+  --code-background: #edf2f9;
+  --code-color: #172b4d;
+}

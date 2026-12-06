@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title｜深蓝青色版</title>
+<style>
+:root {
+  color-scheme: dark;
+  --canvas: #0a1120;
+  --panel: #142238;
+  --rule: #334763;
+  --ink: #f0f5ff;
+  --muted: #b2c2d8;
+  --blue: #83acf9;
+  --mint: #73e6d5;
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.deck {
+  --chrome-height: 136px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-block-size: 100dvh;
+  padding: 12px 20px;
+  background: radial-gradient(ellipse at 80% 0, #1c3451 0, transparent 53%), var(--canvas);
+}
+.stage, .toolbar {
+  inline-size: min(100%, 90rem, max(20rem, calc((100dvh - var(--chrome-height)) * 16 / 9)));
+}
+.toolbar {
+  min-block-size: 42px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.toolbar-name { font-weight: 750; font-size: 14px; letter-spacing: .09em; }
+.sections { display: flex; align-items: center; gap: clamp(4px, 1.4vw, 20px); }
+.toolbar :is(button, a), .deck-controls button {
+  padding: .48em .76em;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.toolbar a[aria-current="page"] { color: var(--mint); background: #16293c; }
+.toolbar :is(button, a):hover, .deck-controls button:hover:not(:disabled) {
+  background: var(--panel);
+  color: var(--ink);
+}
+.toolbar-hint { justify-self: end; color: var(--muted); font-size: 13px; }
+.deck-controls { display: flex; align-items: center; gap: 16px; color: var(--muted); }
+.deck-controls button { color: var(--ink); }
+.deck-controls button:disabled { opacity: .35; cursor: default; }
+#page-indicator { min-inline-size: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.stage {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: 0 24px 80px #03081296;
+}
+.slide {
+  position: relative;
+  isolation: isolate;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 85% 25%, #18314a 0, transparent 65%),
+    linear-gradient(148deg, #101a2e 0, #0c1324 70%);
+}
+.slide::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(122deg, transparent 72%, #88aaff15 72% calc(72% + 1px), transparent calc(72% + 1px)),
+    radial-gradient(circle, #6392ce38 1px, transparent 1.5px) 0 0 / 28px 28px;
+  mask-image: linear-gradient(120deg, transparent 14%, #0008 50%, #000 100%);
+  pointer-events: none;
+}
+.slide__content {
+  min-block-size: 100%;
+  padding: clamp(1.25rem, 5.6cqi, 5rem) clamp(1.2rem, 6.2cqi, 5.7rem);
+  font-size: clamp(15px, 1.97cqi, 28px);
+  line-height: 1.58;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--art-width, 36%));
+  align-items: center;
+  gap: clamp(1rem, 4.4cqi, 4rem);
+}
+.report-cover, .report-evidence { --art-width: 43%; }
+.report-copy, .report-art { min-inline-size: 0; }
+.report-copy :is(h1, h2, p, ol, ul), .report-art { margin: 0; }
+.report-copy :is(h1, h2), .summary-title {
+  margin-block-end: .6em;
+  font-size: clamp(27px, 4.65cqi, 66px);
+  font-weight: 760;
+  line-height: 1.13;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.report-copy p { color: var(--muted); }
+.report-copy > :where(ul, ol, p) + :where(ul, ol, p) { margin-block-start: .9em; }
+.report-copy :is(ol, ul) { padding-inline-start: 1.35em; }
+.report-copy li + li { margin-block-start: .5em; }
+.report-copy li::marker { color: var(--mint); }
+.report-cover .report-copy h1 {
+  font-size: clamp(37px, 6.45cqi, 91px);
+  margin-block-end: .26em;
+  background: linear-gradient(112deg, #a6bcff, #7cdeed 82%);
+  background-clip: text;
+  color: transparent;
+}
+.report-cover .report-copy p:first-of-type {
+  color: var(--ink);
+  font-size: 1.14em;
+  font-weight: 700;
+}
+.report-cover .report-copy p:nth-of-type(2) {
+  width: max-content;
+  max-width: 100%;
+  margin-block-start: 1.1em;
+  padding-block-start: .6em;
+  border-top: 2px solid var(--blue);
+  color: var(--muted);
+  font-size: .74em;
+}
+.start {
+  margin-block-start: 1.55em;
+  padding: .58em 1em;
+  border: 0;
+  border-radius: 5px;
+  background: #85beee;
+  color: #0a1929;
+  font-size: .7em;
+  font-weight: 750;
+  cursor: pointer;
+}
+.start:hover { background: #a3e6ec; }
+.report-art {
+  padding: clamp(.55rem, 1.2cqi, 1.05rem);
+  border: 1px solid #395475;
+  border-radius: 11px;
+  background: #101d31;
+}
+.report-art img { display: block; inline-size: 100%; block-size: auto; border-radius: 5px; }
+.report-cover .report-art { box-shadow: 12px 12px 0 #1e324d, 24px 24px 0 #42608948; }
+.report-art figcaption {
+  margin-block-start: .65em;
+  color: var(--muted);
+  font-size: clamp(12px, 1.15cqi, 16px);
+}
+.report-evidence .report-copy > p:last-child {
+  margin-block-start: 1.2em;
+  padding-inline-start: .75em;
+  border-inline-start: 2px solid var(--blue);
+  color: #d2e4ff;
+  font-size: .86em;
+}
+.report-table .slide__content { display: grid; align-content: center; }
+.summary-title {
+  margin-block: 0 .78em;
+  background: linear-gradient(105deg, var(--mint), var(--blue));
+  background-clip: text;
+  color: transparent;
+}
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(.75rem, 1.6cqi, 1.55rem);
+  row-gap: .7em;
+}
+.summary-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  min-inline-size: 0;
+  padding: clamp(.85rem, 2cqi, 1.85rem);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: linear-gradient(155deg, #152540, #111b2d 75%);
+}
+.summary-card:last-child { border-color: var(--mint); }
+.summary-card h3 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25em .4em;
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.04em;
+  line-height: 1.27;
+}
+.summary-card strong {
+  color: var(--mint);
+  font-size: 1.65em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.06;
+}
+.summary-card p {
+  margin: 0;
+  padding-block-start: .55em;
+  border-block-start: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: .87em;
+}
+.card-visual {
+  display: grid;
+  align-content: center;
+  block-size: clamp(60px, 8.5cqi, 120px);
+  margin: 0;
+  padding: .65em;
+  border: 1px dashed #344e6e;
+  border-radius: 6px;
+  background: #0e192d;
+}
+.card-art { display: block; padding: 3px; }
+.card-art img {
+  display: block;
+  inline-size: auto;
+  max-inline-size: 100%;
+  block-size: 100%;
+  margin-inline: auto;
+  aspect-ratio: 2.2;
+  object-fit: cover;
+  filter: brightness(1.18);
+}
+.swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .36em; }
+.swatches span {
+  height: 1.65em;
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--swatch);
+  border-radius: 4px;
+  background: var(--sample-bg);
+}
+.swatches span:nth-child(1) { --sample-bg: #f9fbfd; --swatch: #2457c5; }
+.swatches span:nth-child(2) { --sample-bg: #101827; --swatch: #61d6d0; }
+.swatches span:nth-child(3) { --sample-bg: #111922; --swatch: #deb77a; }
+.sample-pages { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .28em; }
+.sample-pages span {
+  height: .64em;
+  border: 1px solid #466591;
+  border-radius: 2px;
+  background: #223d62;
+}
+.sample-pages span:nth-child(5n) { background: #315174; }
+@media (max-width: 640px) and (orientation: portrait) {
+  .deck { padding: 10px; gap: 9px; }
+  .stage, .toolbar { inline-size: 100%; }
+  .toolbar { grid-template-columns: 1fr 1fr; gap: 5px; }
+  .sections { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+  .toolbar-hint { grid-column: 2; grid-row: 1; }
+  .toolbar :is(button, a) { font-size: 13px; }
+  .slide { aspect-ratio: auto; min-block-size: min(650px, calc(100dvh - 150px)); }
+  .slide__content { padding: 26px 20px; }
+  .report-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .summary-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .summary-card { grid-row: auto; grid-template-rows: auto auto auto; gap: .65em; }
+  .report-cover .report-art { box-shadow: 5px 5px 0 #29435ea6; }
+  .report-art { max-inline-size: 27rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .deck { --chrome-height: 82px; gap: 6px; padding: 6px 12px; }
+  .toolbar { min-block-size: 30px; gap: 8px; }
+  .toolbar-name, .toolbar-hint { font-size: 12px; }
+  .sections { gap: 3px; }
+  .toolbar a, .deck-controls button { padding: .3em .55em; font-size: 13px; }
+  .slide__content { padding: clamp(9px, 2.7cqi, 20px) 4cqi; font-size: 14px; line-height: 1.4; }
+  .report-grid { gap: 3cqi; }
+  .report-copy h2, .summary-title { margin-block-end: .4em; font-size: clamp(19px, 4.6cqi, 31px); }
+  .report-copy > :where(ul, ol, p) + :where(ul, ol, p) { margin-block-start: .55em; }
+  .report-copy li + li { margin-block-start: .25em; }
+  .report-art { padding: .4em; }
+  .report-art img { max-block-size: 38dvh; object-fit: contain; }
+  .report-art figcaption { margin-block-start: .3em; }
+  .report-cover .report-art { box-shadow: 6px 6px 0 #29435ea6; }
+  .summary-cards { column-gap: .55em; row-gap: .4em; }
+  .summary-card { padding: .55em; }
+  .card-visual { block-size: clamp(46px, 13dvh, 65px); }
+  .sample-pages { gap: .2em; }
+}
+@media (max-height: 370px) and (orientation: landscape) {
+  .toolbar { grid-template-columns: 1fr; }
+  .toolbar-name, .toolbar-hint { display: none; }
+  .sections { justify-content: center; }
+}
+</style>
+</head>
+<body>
+<main class="deck">
+<header class="toolbar">
+<span class="toolbar-name">PPT 项目周报</span>
+<nav aria-label="章节" class="sections">
+$sections
+</nav>
+<span class="toolbar-hint">F11 全屏</span>
+</header>
+<div class="stage">
+$slides
+</div>
+<nav aria-label="幻灯片翻页" class="deck-controls">
+<button disabled id="previous" type="button">上一页</button>
+<span aria-live="polite" id="page-indicator">1 / 5</span>
+<button id="next" type="button">下一页</button>
+</nav>
+</main>
+<script>
+(() => {
+  const pages = [...document.querySelectorAll(".slide")];
+  const links = [...document.querySelectorAll(".sections a")];
+  const previous = document.getElementById("previous");
+  const next = document.getElementById("next");
+  const indicator = document.getElementById("page-indicator");
+  let index = 0;
+
+  function showPage(target) {
+    if (target === index) return;
+    pages[index].hidden = true;
+    links[index].removeAttribute("aria-current");
+    index = target;
+    pages[index].hidden = false;
+    pages[index].scrollTop = 0;
+    links[index].setAttribute("aria-current", "page");
+    previous.disabled = index === 0;
+    next.disabled = index === pages.length - 1;
+    indicator.textContent = (index + 1) + " / " + pages.length;
+    window.scrollTo(0, 0);
+  }
+
+  function navigate(target) {
+    if (target < 0 || target >= pages.length) return;
+    const hash = links[target].hash;
+    if (hash !== location.hash) history.pushState(null, "", hash);
+    showPage(target);
+  }
+
+  function followAddress() {
+    const target = links.findIndex(link => link.hash === location.hash);
+    showPage(target < 0 ? 0 : target);
+  }
+
+  previous.addEventListener("click", () => navigate(index - 1));
+  next.addEventListener("click", () => navigate(index + 1));
+  document.querySelector(".start").addEventListener("click", () => {
+    navigate(1);
+    links[1].focus({ preventScroll: true });
+  });
+  links.forEach((link, target) => {
+    link.addEventListener("click", event => {
+      if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      navigate(target);
+    });
+  });
+  window.addEventListener("hashchange", followAddress);
+  document.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "ArrowRight" || event.key === "PageDown") navigate(index + 1);
+    else if (event.key === "ArrowLeft" || event.key === "PageUp") navigate(index - 1);
+    else if (event.key === "Home") navigate(0);
+    else if (event.key === "End") navigate(pages.length - 1);
+    else return;
+    event.preventDefault();
+  });
+  followAddress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# OS and editor files
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+.venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Local working files
+.tmp/
+.claude/settings.local.json
+
+# Generated outputs (keep template samples only)
+outputs/*.html
+!outputs/markdown-template.html
+!outputs/markdown-signal-dark.html

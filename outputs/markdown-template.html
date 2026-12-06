@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>markdown-template</title>
+  <style>body {
+  margin: 0;
+}
+
+.deck {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  min-block-size: 100dvh;
+  padding: 1rem;
+  background: var(--deck-background);
+  color: var(--text-color);
+  font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.deck:fullscreen {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.slide {
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  inline-size: min(100%, 75rem, max(24rem, calc((100dvh - 6rem) * 16 / 9)));
+  min-inline-size: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-block-start: 0.25rem solid var(--accent-color);
+  border-radius: 0.75rem;
+  background: var(--slide-background);
+}
+
+.slide[hidden] {
+  display: none;
+}
+
+.slide__content {
+  min-inline-size: 0;
+  overflow: auto;
+  padding: clamp(1rem, 6cqi, 4.5rem);
+  font-size: clamp(1rem, 2.45cqi, 1.875rem);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.slide__content :where(h1, h2, h3, h4, h5, h6) {
+  margin-block: 0 0.55em;
+  color: var(--heading-color);
+  line-height: 1.2;
+}
+
+.slide__content h1 {
+  font-size: clamp(1.75rem, 5.3cqi, 4rem);
+}
+
+.slide__content h2 {
+  font-size: clamp(1.4rem, 3.8cqi, 3rem);
+}
+
+.slide__content :where(p, ul, ol, blockquote, pre, table, dl) {
+  margin-block: 0 0.8em;
+}
+
+.slide__content :where(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+
+.slide__content ul > li::marker {
+  color: var(--accent-color);
+}
+
+.slide__content blockquote {
+  margin-inline: 0;
+  padding-inline-start: 0.85em;
+  border-inline-start: 0.2em solid var(--accent-color);
+  color: var(--muted-color);
+}
+
+.slide__content pre {
+  overflow: auto;
+  padding: 0.8em 1em;
+  border: 1px solid var(--border-color);
+  border-radius: 0.45rem;
+  background: var(--code-background);
+  color: var(--code-color);
+}
+
+.slide__content code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.slide__content a {
+  color: var(--accent-color);
+}
+
+.slide__content table {
+  max-inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.slide__content :where(th, td) {
+  padding: 0.35em 0.65em;
+  border: 1px solid var(--border-color);
+}
+
+.slide__content th {
+  background: var(--code-background);
+}
+
+.slide__content img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.slide__content .image-placeholder,
+.slide__content .footnotes {
+  color: var(--muted-color);
+}
+
+.deck-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted-color);
+  font-size: 0.875rem;
+}
+
+.deck-controls button {
+  min-block-size: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.4rem;
+  background: var(--slide-background);
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.deck-controls button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.deck-controls button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.deck[data-density="compact"] .slide__content {
+  padding: clamp(0.85rem, 4.2cqi, 3.1rem);
+  font-size: clamp(0.88rem, 1.9cqi, 1.45rem);
+  line-height: 1.42;
+}
+
+.deck[data-density="compact"] .slide__content h1 {
+  font-size: clamp(1.5rem, 4.4cqi, 3.2rem);
+}
+
+.deck[data-density="compact"] .slide__content h2 {
+  font-size: clamp(1.22rem, 3.1cqi, 2.35rem);
+}
+
+.deck[data-density="compact"] .slide__content :where(h1, h2, h3, h4, h5, h6) {
+  margin-block-end: 0.42em;
+}
+
+.deck[data-density="compact"] .slide__content :where(p, ul, ol, blockquote, pre, table, dl) {
+  margin-block-end: 0.52em;
+}
+
+.deck[data-density="compact"] .slide__content :where(ol, ul) li + li {
+  margin-block-start: 0.14em;
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .deck {
+    padding: 0.75rem;
+  }
+
+  .slide {
+    inline-size: 100%;
+    min-block-size: calc(100dvh - 6rem);
+    grid-template-rows: auto;
+    aspect-ratio: auto;
+  }
+
+  .slide__content {
+    overflow: visible;
+    padding: 1.4rem 1.15rem;
+  }
+}
+
+.deck[data-theme="report-light"] {
+  color-scheme: light;
+  --deck-background: #e9edf4;
+  --slide-background: #f9fbfd;
+  --text-color: #263751;
+  --heading-color: #172b4d;
+  --muted-color: #465a73;
+  --accent-color: #2457c5;
+  --border-color: #ced8e6;
+  --code-background: #edf2f9;
+  --code-color: #172b4d;
+}
+</style>
+</head>
+<body>
+<main class="deck" data-theme="report-light">
+<section class="slide" aria-label="第 1 页"><div class="slide__content"><h1>Markdown 幻灯片语法测试</h1>
+<p>一份源稿，生成一个可离线打开的 HTML 幻灯片。使用方向键或页下方的按钮翻页。</p>
+</div></section><section class="slide" aria-label="第 2 页" hidden><div class="slide__content"><h2>文字、强调与链接</h2>
+<p>段落可以混排 <strong>加粗</strong>、<em>斜体</em>、<em><strong>粗斜体</strong></em>、<s>删除线</s> 和 <code>inlineCode()</code>。</p>
+<p>这是上一行，行尾用反斜线换行。<br />
+这是换行后的文字。普通换行则
+和上一行合并。</p>
+<p>试试<a href="https://example.org">站外链接</a>、<a href="https://example.org" title="演示链接">引用式链接</a>和自动链接 <a href="https://example.org">https://example.org</a>。</p>
+</div></section><section class="slide" aria-label="第 3 页" hidden><div class="slide__content"><h2>标题层级与分隔线</h2>
+<h3>三级标题</h3>
+<h4>四级标题</h4>
+<h5>五级标题</h5>
+<h6>六级标题</h6>
+<p>此处使用另一种水平线标记，保留在页内。</p>
+<hr />
+</div></section><section class="slide" aria-label="第 4 页" hidden><div class="slide__content"><h2>列表、任务与定义</h2>
+<ol>
+<li>明确演示目标。</li>
+<li>准备一份源稿。
+<ul>
+<li>把输出文案分成若干页。</li>
+<li>核对每页的结论与依据。</li>
+</ul>
+</li>
+</ol>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> 整理语法样稿</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> 在目标设备离线试播</li>
+</ul>
+<dl>
+<dt>源稿</dt>
+<dd>可继续编辑的 Markdown 文件。</dd>
+</dl>
+</div></section><section class="slide" aria-label="第 5 页" hidden><div class="slide__content"><h2>引用与脚注</h2>
+<blockquote>
+<p>引用可以包含 <strong>强调</strong> 和<a href="https://example.org" title="演示链接">链接</a>。</p>
+<blockquote>
+<p>这是引用中的引用。</p>
+</blockquote>
+</blockquote>
+<p>脚注可以放在其他页，在播放时点击编号查看。<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup></p>
+</div></section><section class="slide" aria-label="第 6 页" hidden><div class="slide__content"><h2>表格</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">项目</th>
+<th style="text-align:center">说明</th>
+<th style="text-align:right">示例数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">基础语法</td>
+<td style="text-align:center">标题、段落和列表</td>
+<td style="text-align:right">8</td>
+</tr>
+<tr>
+<td style="text-align:left">扩展语法</td>
+<td style="text-align:center">表格、任务和脚注</td>
+<td style="text-align:right">3</td>
+</tr>
+<tr>
+<td style="text-align:left">资源</td>
+<td style="text-align:center">一张本地示意图</td>
+<td style="text-align:right">1</td>
+</tr>
+</tbody>
+</table>
+</div></section><section class="slide" aria-label="第 7 页" hidden><div class="slide__content"><h2>围栏代码与缩进代码</h2>
+<pre><code class="language-javascript">const format = { source: &quot;Markdown&quot;, output: &quot;HTML&quot; };
+console.log(format.source + &quot; → &quot; + format.output);
+</code></pre>
+<pre><code class="language-text">这段代码里的 --- 不会分页：
+---
+</code></pre>
+<pre><code>这是一个缩进代码块。
+</code></pre>
+</div></section><section class="slide" aria-label="第 8 页" hidden><div class="slide__content"><h2>本地图片</h2>
+<p><img src="data:image/png;base64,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" alt="从 Markdown 源稿生成单文件 HTML" title="从源稿到幻灯片" /></p>
+<p>图片随 HTML 内嵌，移动文件后仍可显示。</p>
+</div></section><section class="slide" aria-label="第 9 页" hidden><div class="slide__content"><h2>转义、实体与原始 HTML</h2>
+<p>显示 *字面星号* 和 [方括号]。实体示例为 ©、&amp; 和 &lt;。</p>
+<p>原始 HTML 保留为可见文字，例如 &lt;kbd&gt;Enter&lt;/kbd&gt;。</p>
+</div></section><section class="slide" aria-label="第 10 页" hidden><div class="slide__content"><h2>验收提示</h2>
+<ul>
+<li>从封面按方向键翻到最后一页，核对页码。</li>
+<li>返回图片页，确认本地图片可显示。</li>
+<li>从引用页打开脚注，再沿脚注回链跳回原页。</li>
+</ul>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li id="fn1" class="footnote-item"><p>此脚注定义在源稿末尾，点击回链可以返回引用页。 <a href="#fnref1" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+</div></section>
+<nav class="deck-controls" aria-label="幻灯片翻页">
+  <button type="button" id="previous" disabled>上一页</button>
+  <span id="page-indicator" aria-live="polite">1 / 10</span>
+  <button type="button" id="next">下一页</button>
+</nav>
+</main>
+<script>(() => {
+  const deck = document.querySelector(".deck");
+  const slides = [...document.querySelectorAll(".slide")];
+  const previous = document.getElementById("previous");
+  const next = document.getElementById("next");
+  const indicator = document.getElementById("page-indicator");
+  if (!slides.length) {
+    return;
+  }
+  let index = 0;
+  let touchStartX = null;
+  let touchStartY = null;
+
+  function syncHash() {
+    if (window.frameElement) {
+      return;
+    }
+    try {
+      history.replaceState(null, "", "#slide-" + (index + 1));
+    } catch {
+      // 忽略受限环境下的历史记录替换限制
+    }
+  }
+
+  function showSlide(requestedIndex, updateHash = true) {
+    slides[index].hidden = true;
+    index = Math.min(Math.max(requestedIndex, 0), slides.length - 1);
+    slides[index].hidden = false;
+    previous.disabled = index === 0;
+    next.disabled = index === slides.length - 1;
+    indicator.textContent = (index + 1) + " / " + slides.length;
+    if (updateHash) {
+      syncHash();
+    }
+  }
+
+  function followAnchor(href, updateHash = false) {
+    if (!href || !href.startsWith("#")) {
+      return false;
+    }
+    const slideMatch = /^#slide-(\d+)$/.exec(href);
+    if (slideMatch) {
+      showSlide(Number(slideMatch[1]) - 1, updateHash);
+      return true;
+    }
+    let id = href.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // 保留原始片段标识
+    }
+    const target = document.getElementById(id);
+    const targetPage = target && slides.indexOf(target.closest(".slide"));
+    if (target && targetPage >= 0) {
+      showSlide(targetPage, false);
+      target.scrollIntoView({ block: "nearest" });
+      return true;
+    }
+    return false;
+  }
+
+  function isInteractiveTarget(target) {
+    return Boolean(
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']")
+    );
+  }
+
+  previous.addEventListener("click", () => showSlide(index - 1));
+  next.addEventListener("click", () => showSlide(index + 1));
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    if (isInteractiveTarget(event.target)) {
+      return;
+    }
+
+    if ((event.key === "f" || event.key === "F") && deck && document.fullscreenEnabled) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        deck.requestFullscreen().catch(() => {});
+      }
+      event.preventDefault();
+      return;
+    }
+    if (event.shiftKey) {
+      return;
+    }
+
+    if (event.key === "ArrowRight" || event.key === "PageDown") {
+      showSlide(index + 1);
+    } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+      showSlide(index - 1);
+    } else if (event.key === " " && !(typeof event.target?.closest === "function" && event.target.closest("button, a"))) {
+      showSlide(index + 1);
+    } else if (event.key === "Home") {
+      showSlide(0);
+    } else if (event.key === "End") {
+      showSlide(slides.length - 1);
+    } else {
+      return;
+    }
+    event.preventDefault();
+  });
+
+  if (deck) {
+    deck.addEventListener("touchstart", (event) => {
+      if (event.touches.length !== 1) {
+        touchStartX = null;
+        return;
+      }
+      touchStartX = event.touches[0].clientX;
+      touchStartY = event.touches[0].clientY;
+    }, { passive: true });
+
+    deck.addEventListener("touchend", (event) => {
+      if (touchStartX === null || event.changedTouches.length !== 1) {
+        touchStartX = null;
+        return;
+      }
+      const dx = event.changedTouches[0].clientX - touchStartX;
+      const dy = event.changedTouches[0].clientY - touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        showSlide(dx < 0 ? index + 1 : index - 1);
+      }
+    }, { passive: true });
+  }
+
+  document.addEventListener("click", (event) => {
+    const anchor = typeof event.target?.closest === "function" ? event.target.closest('a[href^="#"]') : null;
+    if (anchor && followAnchor(anchor.getAttribute("href"), true)) {
+      event.preventDefault();
+    }
+  });
+  window.addEventListener("hashchange", () => followAnchor(location.hash, false));
+  followAnchor(location.hash, false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+.deck[data-theme="tech-dark"] {
+  color-scheme: dark;
+  --deck-background: #0a101b;
+  --slide-background: #101827;
+  --text-color: #dce5f1;
+  --heading-color: #f1f5fc;
+  --muted-color: #aebed3;
+  --accent-color: #61d6d0;
+  --border-color: #314256;
+  --code-background: #0a1220;
+  --code-color: #c9f1ee;
+}

@@ -1,0 +1,198 @@
+body {
+  margin: 0;
+}
+
+.deck {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  min-block-size: 100dvh;
+  padding: 1rem;
+  background: var(--deck-background);
+  color: var(--text-color);
+  font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.deck:fullscreen {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.slide {
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  inline-size: min(100%, 75rem, max(24rem, calc((100dvh - 6rem) * 16 / 9)));
+  min-inline-size: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-block-start: 0.25rem solid var(--accent-color);
+  border-radius: 0.75rem;
+  background: var(--slide-background);
+}
+
+.slide[hidden] {
+  display: none;
+}
+
+.slide__content {
+  min-inline-size: 0;
+  overflow: auto;
+  padding: clamp(1rem, 6cqi, 4.5rem);
+  font-size: clamp(1rem, 2.45cqi, 1.875rem);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.slide__content :where(h1, h2, h3, h4, h5, h6) {
+  margin-block: 0 0.55em;
+  color: var(--heading-color);
+  line-height: 1.2;
+}
+
+.slide__content h1 {
+  font-size: clamp(1.75rem, 5.3cqi, 4rem);
+}
+
+.slide__content h2 {
+  font-size: clamp(1.4rem, 3.8cqi, 3rem);
+}
+
+.slide__content :where(p, ul, ol, blockquote, pre, table, dl) {
+  margin-block: 0 0.8em;
+}
+
+.slide__content :where(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+
+.slide__content ul > li::marker {
+  color: var(--accent-color);
+}
+
+.slide__content blockquote {
+  margin-inline: 0;
+  padding-inline-start: 0.85em;
+  border-inline-start: 0.2em solid var(--accent-color);
+  color: var(--muted-color);
+}
+
+.slide__content pre {
+  overflow: auto;
+  padding: 0.8em 1em;
+  border: 1px solid var(--border-color);
+  border-radius: 0.45rem;
+  background: var(--code-background);
+  color: var(--code-color);
+}
+
+.slide__content code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.slide__content a {
+  color: var(--accent-color);
+}
+
+.slide__content table {
+  max-inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.slide__content :where(th, td) {
+  padding: 0.35em 0.65em;
+  border: 1px solid var(--border-color);
+}
+
+.slide__content th {
+  background: var(--code-background);
+}
+
+.slide__content img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.slide__content .image-placeholder,
+.slide__content .footnotes {
+  color: var(--muted-color);
+}
+
+.deck-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted-color);
+  font-size: 0.875rem;
+}
+
+.deck-controls button {
+  min-block-size: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.4rem;
+  background: var(--slide-background);
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.deck-controls button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.deck-controls button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.deck[data-density="compact"] .slide__content {
+  padding: clamp(0.85rem, 4.2cqi, 3.1rem);
+  font-size: clamp(0.88rem, 1.9cqi, 1.45rem);
+  line-height: 1.42;
+}
+
+.deck[data-density="compact"] .slide__content h1 {
+  font-size: clamp(1.5rem, 4.4cqi, 3.2rem);
+}
+
+.deck[data-density="compact"] .slide__content h2 {
+  font-size: clamp(1.22rem, 3.1cqi, 2.35rem);
+}
+
+.deck[data-density="compact"] .slide__content :where(h1, h2, h3, h4, h5, h6) {
+  margin-block-end: 0.42em;
+}
+
+.deck[data-density="compact"] .slide__content :where(p, ul, ol, blockquote, pre, table, dl) {
+  margin-block-end: 0.52em;
+}
+
+.deck[data-density="compact"] .slide__content :where(ol, ul) li + li {
+  margin-block-start: 0.14em;
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .deck {
+    padding: 0.75rem;
+  }
+
+  .slide {
+    inline-size: 100%;
+    min-block-size: calc(100dvh - 6rem);
+    grid-template-rows: auto;
+    aspect-ratio: auto;
+  }
+
+  .slide__content {
+    overflow: visible;
+    padding: 1.4rem 1.15rem;
+  }
+}
