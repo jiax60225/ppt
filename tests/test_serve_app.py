@@ -92,6 +92,24 @@ class ServeAppTests(unittest.TestCase):
             self.assertEqual(len(data["warnings"]), 1)
             self.assertIn("第 1 页", data["warnings"][0])
 
+    def test_image_paths_only_returns_referenced_local_images(self):
+        md = (
+            "![one][id]\n\n![same](./fig/a%20b.png)\n\n"
+            "> ![two](图/图.webp)\n\n"
+            "![remote](https://example.org/c.png) ![outside](../d.png) ![bad](x.svg)\n\n"
+            "`![inline](code.png)`\n\n~~~\n![code](sample.jpg)\n~~~\n\n"
+            "[id]: fig/a%20b.png\n[unused]: other.png\n"
+        )
+        with self.post_json("/api/image-paths", {"markdown": md}) as resp:
+            self.assertEqual(json.load(resp)["paths"], ["fig/a b.png", "图/图.webp"])
+        with self.post_json("/api/image-paths", {"markdown": "# no images"}) as resp:
+            self.assertEqual(json.load(resp)["paths"], [])
+        for bad in (None, {}, {"markdown": 1}, {"markdown": " "}):
+            with self.subTest(bad=bad), self.assertRaises(HTTPError) as exc:
+                self.post_json("/api/image-paths", bad)
+            self.assertEqual(exc.exception.code, 400)
+            exc.exception.close()
+
     def test_render_endpoint_rejects_empty_or_bad_theme(self):
         for payload in (
             {"markdown": "   ", "theme": "report-light"},

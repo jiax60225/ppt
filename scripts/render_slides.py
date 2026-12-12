@@ -41,6 +41,8 @@ IMAGE_TYPES = {
 }
 DATA_IMAGE_RE = re.compile(r"^data:image/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$")
 ORDERED_ITEM_RE = re.compile(r"^ {0,3}([0-9]{1,9})([.)])([ \t]|$)")
+LAYOUT_RE = re.compile(r"<!--\s*layout:\s*([a-zA-Z0-9_-]+)\s*-->")
+LAYOUTS = {"cover", "two-column", "cards", "metrics", "timeline"}
 
 
 def normalize_relative_image_path(source):
@@ -144,6 +146,77 @@ def split_pages(tokens, lines):
     return [page for page in pages if page]
 
 
+def attach_layouts(tokens, lines):
+    """仅识别页首独立段落中的版式指令，沿用解析器对代码、引用和列表的判断。"""
+    manual = any(explicit_break(token, lines) for token in tokens)
+    result = []
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if (token.type == "paragraph_open" and token.level == 0 and i + 3 < len(tokens)
+                and tokens[i + 3].type == "heading_open" and tokens[i + 3].tag in ("h1", "h2")
+                and (not manual or not result or explicit_break(result[-1], lines))):
+            match = LAYOUT_RE.fullmatch(tokens[i + 1].content)
+            if match:
+                heading = tokens[i + 3]
+                heading.meta["layout"] = match[1]
+                # 自动分页时，分页符应落在指令之前。
+                heading.map[0] = token.map[0]
+                i += 3
+                continue
+        result.append(token)
+        i += 1
+    return result
+
+
+def render_page(markdown, page, env):
+    def render(tokens):
+        return markdown.renderer.render(tokens, markdown.options, env)
+
+    layout = page[0].meta.get("layout")
+    if not layout:
+        return "", render(page), estimate_page_metrics(page)
+
+    def fallback(reason):
+        env["warnings"].append(f"第 {env['page']} 页{reason}，已按普通版式显示。")
+        return "", render(page), estimate_page_metrics(page)
+
+    if layout not in LAYOUTS:
+        return fallback(f"不支持版式 {layout}")
+    if layout == "cover":
+        content = f'<div class="cover-copy">{render(page)}</div><div class="cover-art" aria-hidden="true"></div>'
+        return layout, content, estimate_page_metrics(page)
+
+    # 只在顶层三级标题处分组，末页的脚注仍属于整页。
+    starts = [i for i, token in enumerate(page)
+              if token.type == "heading_open" and token.tag == "h3" and token.level == 0]
+    if layout == "two-column" and len(starts) != 2:
+        return fallback("的双栏版式需要恰好 2 个顶层三级标题")
+    if len(starts) < 2:
+        return fallback(f"的 {layout} 版式至少需要 2 个顶层三级标题")
+    end = next((i for i, token in enumerate(page) if token.type == "footnote_block_open"), len(page))
+    count = len(starts)
+    columns = min(count, 3)
+    if count == 4:
+        columns = 2 if layout == "cards" else 4
+    parts = [f'<div class="layout-intro">{render(page[:starts[0]])}</div>',
+             f'<div class="layout-grid cols-{columns}">']
+    # 同一行的栏目并排显示，行高由最高一栏决定。引言和脚注占整行。
+    chars, height = _measure_sequence(page, 0, starts[0])
+    column_heights = []
+    for number, (start, stop) in enumerate(zip(starts, starts[1:] + [end]), 1):
+        item_chars, item_height = _measure_sequence(page, start, stop)
+        chars += item_chars
+        column_heights.append(item_height)
+        parts.append(f'<article class="layout-item" data-index="{number:02d}">{render(page[start:stop])}</article>')
+    parts.extend(["</div>", render(page[end:])])
+    footer_chars, footer_height = _measure_sequence(page, end, len(page))
+    for i in range(0, count, columns):
+        height += max(column_heights[i:i + columns])
+    metrics = {"chars": chars + footer_chars, "estimatedLines": round(height + footer_height)}
+    return layout, "".join(parts), metrics
+
+
 def _find_matching_close(tokens, start_index):
     open_level = tokens[start_index].level
     for idx in range(start_index + 1, len(tokens)):
@@ -223,7 +296,12 @@ def _measure_sequence(tokens, start_index, end_index):
                 if child.type == "image"
             )
             chars += block_chars
-            lines += _text_block_weight(block_chars) + image_count * 5.0
+            hard_breaks = sum(
+                child.type == "hardbreak"
+                for t in block_tokens if t.type == "inline"
+                for child in (t.children or [])
+            )
+            lines += max(_text_block_weight(block_chars), hard_breaks + 1.5) + image_count * 5.0
             index = close_idx + 1
             continue
 
@@ -292,6 +370,7 @@ def _collect_source_units(tokens, lines):
                     "start": token.map[0],
                     "weight": _heading_weight(token.tag, heading_chars),
                     "heading_text": " ".join(tokens[index + 1].content.split()),
+                    "layout": token.meta.get("layout"),
                 })
             index = close_idx + 1
             continue
@@ -342,16 +421,35 @@ def continue_list_numbering(lines, unit):
                 lines[index] = extra_indent + lines[index]
 
 
+def build_parser(*, move_footnotes=True):
+    return (
+        MarkdownIt("gfm-like", {"html": False})
+        .use(tasklists_plugin)
+        .use(footnote_plugin, move_to_end=move_footnotes)
+        .use(deflist_plugin)
+    )
+
+
+def referenced_image_paths(text):
+    paths = {}
+    for token in build_parser().parse(text.lstrip("\ufeff")):
+        for child in token.children or []:
+            if child.type != "image":
+                continue
+            try:
+                path = normalize_relative_image_path(child.attrGet("src") or "")
+            except ValueError:
+                continue  # 远程或无效路径由正式渲染时按页提示。
+            if PurePosixPath(path).suffix.lower() in IMAGE_TYPES:
+                paths[path] = None
+    return list(paths)
+
+
 def auto_split_markdown(text, split_h3=True, max_lines=13):
     normalized = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     lines = normalized.split("\n")
-    markdown = (
-        MarkdownIt("gfm-like", {"html": False})
-        .use(tasklists_plugin)
-        .use(footnote_plugin, move_to_end=False)
-        .use(deflist_plugin)
-    )
-    tokens = markdown.parse(normalized)
+    markdown = build_parser(move_footnotes=False)
+    tokens = attach_layouts(markdown.parse(normalized), lines)
     units = _collect_source_units(tokens, lines)
     if not units:
         return normalized, 0
@@ -362,14 +460,20 @@ def auto_split_markdown(text, split_h3=True, max_lines=13):
     slide_has_body = False
     slide_weight = 0.0
     active_heading = None
+    keep_layout = False
     for unit in units:
         kind = unit["kind"]
+        if kind == "break" or (not manual and kind == "heading" and unit["tag"] in {"h1", "h2"}):
+            keep_layout = False
+        if keep_layout:
+            continue
         if kind == "break":
             slide_has_body = False
             slide_weight = 0.0
             active_heading = None
             continue
         if kind == "heading":
+            keep_layout = unit["layout"] in LAYOUTS
             tag = unit["tag"]
             if not manual and tag in {"h1", "h2"} and slide_weight:
                 implicit_breaks[unit["start"]] = None
@@ -455,42 +559,41 @@ def render_deck_bundle(
             max_lines=max_lines,
         )
 
-    markdown = (
-        MarkdownIt("gfm-like", {"html": False})
-        .use(tasklists_plugin)
-        .use(footnote_plugin)
-        .use(deflist_plugin)
-    )
+    markdown = build_parser()
     markdown.add_render_rule("image", render_image)
     env = {
         "source_directory": source_directory,
         "embedded_images": normalize_embedded_images(embedded_images),
         "warnings": [],
     }
-    pages = split_pages(
-        markdown.parse(normalized_text, env),
-        normalized_text.split("\n"),
-    )
+    lines = normalized_text.split("\n")
+    pages = split_pages(attach_layouts(markdown.parse(normalized_text, env), lines), lines)
     if not pages:
         raise ValueError("源稿里没有可转换的内容。")
 
     limit = DENSITIES[density]
     slides = []
     dense_pages = []
+    has_layouts = False
     for index, page in enumerate(pages, 1):
         env["page"] = index
-        metrics = estimate_page_metrics(page)
+        layout, content, metrics = render_page(markdown, page, env)
         if metrics["estimatedLines"] > limit["max_lines"] or metrics["chars"] > limit["max_chars"]:
             dense_pages.append({"page": index, **metrics})
-        content = markdown.renderer.render(page, markdown.options, env)
+        layout_attr = ""
+        if layout:
+            has_layouts = True
+            layout_attr = f' data-layout="{layout}"'
         hidden = "" if index == 1 else " hidden"
         slides.append(
-            f'<section class="slide" aria-label="第 {index} 页"{hidden}>'
+            f'<section class="slide" aria-label="第 {index} 页"{layout_attr}{hidden}>'
             f'<div class="slide__content">{content}</div></section>'
         )
 
     base = (ROOT / "themes/base.css").read_text(encoding="utf-8")
     palette = (ROOT / "themes" / THEMES[theme]).read_text(encoding="utf-8")
+    if has_layouts:
+        palette += "\n" + (ROOT / "themes/layouts.css").read_text(encoding="utf-8")
     player = (ROOT / "scripts/player.js").read_text(encoding="utf-8")
     density_attr = f' data-density="{density}"' if density != "standard" else ""
     html = f"""<!doctype html>

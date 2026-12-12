@@ -17,6 +17,73 @@ TINY_PNG = base64.b64decode(
 
 
 class RenderSlidesTests(unittest.TestCase):
+    def test_showcase_is_five_atomic_pages_in_all_themes(self):
+        source = (ROOT / "sources/layout-showcase.md").read_text(encoding="utf-8")
+        for md in (source, source.replace("\n---\n", "\n")):
+            self.assertEqual(render_slides.auto_split_markdown(md, max_lines=1), (md, 0))
+            for theme in render_slides.THEMES:
+                with self.subTest(theme=theme, manual=md == source):
+                    deck = render_slides.render_deck_bundle(md, theme)
+                    self.assertEqual(deck["page_count"], 5)
+                    self.assertEqual(deck["warnings"], [])
+                    self.assertEqual(deck["dense_pages"], [])
+                    self.assertEqual(deck["html"].count('<article class="layout-item"'), 12)
+                    self.assertNotIn("&lt;!-- layout:", deck["html"])
+                    for layout in render_slides.LAYOUTS:
+                        self.assertIn(f' data-layout="{layout}"', deck["html"])
+
+    def test_mixed_auto_split_keeps_directive_with_its_heading(self):
+        cards = "<!-- layout: cards -->\n## Title\n\n### A\n\na\n\n### B\n\nb"
+        md = "# First\n\nText\n\n" + cards + "\n\n## Last\n\nIntro\n\n### Extra\n\nEnd"
+        split, count = render_slides.auto_split_markdown(md)
+        self.assertEqual(count, 3)
+        self.assertIn("---\n\n" + cards + "\n\n---", split)
+        self.assertEqual(render_slides.auto_split_markdown(split), (split, 0))
+        deck = render_slides.render_deck_bundle(split, "tech-dark")
+        self.assertEqual(deck["page_count"], 4)
+        self.assertEqual(deck["warnings"], [])
+        self.assertEqual(deck["html"].count('<article class="layout-item"'), 2)
+
+    def test_layout_fallback_and_literals(self):
+        md = ("<!-- layout: two-column -->\n\n## Title\n\n### Left\n\n> ### Nested\n\n"
+              "---\n\n<!-- layout: missing -->\n\n## Next\n\n<script>x</script>\n\n"
+              "---\n\n~~~\n<!-- layout: cover -->\n# Example\n~~~\n\n"
+              "> <!-- layout: cards -->\n> ## Quoted\n")
+        deck = render_slides.render_deck_bundle(md, "report-light")
+        self.assertEqual(deck["page_count"], 3)
+        self.assertEqual(len(deck["warnings"]), 2)
+        self.assertIn("第 1 页", deck["warnings"][0])
+        self.assertIn("missing", deck["warnings"][1])
+        self.assertNotIn("data-layout=", deck["html"])
+        for item in ("Nested", "Left", "&lt;script&gt;", "&lt;!-- layout: cover", "&lt;!-- layout: cards"):
+            self.assertIn(item, deck["html"])
+
+    def test_column_content_keeps_markdown_and_page_footnotes(self):
+        md = ("<!-- layout: two-column -->\n\n## Title\n\n### Left\n\n**Text**[^1]\n\n"
+              "> ### Nested\n\n### Right\n\n![img](missing.png)\n\n[^1]: Note")
+        deck = render_slides.render_deck_bundle(md, "signal-dark")
+        html = deck["html"]
+        self.assertEqual(html.count('<article class="layout-item"'), 2)
+        self.assertIn("<strong>Text</strong>", html)
+        self.assertIn('href="#fn1"', html)
+        self.assertGreater(html.index('class="footnotes"'), html.rindex("</article>"))
+        self.assertEqual(len(deck["warnings"]), 1)
+        self.assertIn("missing.png", deck["warnings"][0])
+
+    def test_hard_breaks_increase_height_but_keep_paragraph_intact(self):
+        for separator in ("  \n", "\\\n"):
+            with self.subTest(separator=separator):
+                paragraph = separator.join(["x"] * 16)
+                md = "# title\n\n" + paragraph
+                bundle = render_slides.render_deck_bundle(md, "report-light")
+                self.assertGreaterEqual(bundle["dense_pages"][0]["estimatedLines"], 16)
+                self.assertEqual(render_slides.auto_split_markdown(md), (md, 0))
+                split, count = render_slides.auto_split_markdown(md + "\n\nnext")
+                self.assertEqual(count, 1)
+                self.assertIn(paragraph + "\n\n---", split)
+        soft = "\n".join(["x"] * 16)
+        self.assertFalse(render_slides.render_deck_bundle(soft, "report-light")["dense_pages"])
+
     def test_explicit_page_breaks_ignore_code_blocks_and_handle_crlf(self):
         md = (
             "# 第一页\r\n\r\n"

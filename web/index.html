@@ -26,7 +26,8 @@
           导入文稿目录
           <input id="dir-input" type="file" webkitdirectory multiple hidden>
         </label>
-        <button type="button" id="load-sample" class="secondary-btn">载入语法示例</button>
+        <button type="button" id="load-sample" class="secondary-btn">语法示例</button>
+        <button type="button" id="load-layouts" class="secondary-btn" title="载入并预览封面、双栏、卡片、数据指标和时间轴">版式示例</button>
 
         <div class="theme-picker">
           <label for="theme-select">主题</label>
@@ -38,7 +39,7 @@
           <select id="density-select"></select>
         </div>
 
-        <button type="button" id="auto-split-btn" class="secondary-btn" title="按三级标题与每页长度上限自动插入分页符">智能拆页</button>
+        <button type="button" id="auto-split-btn" class="secondary-btn" title="按三级标题和内容长度拆分普通页，保留指定版式的整页">智能拆页</button>
         <button type="button" id="undo-split-btn" class="secondary-btn" hidden>撤销拆页</button>
         <button type="button" id="render-btn" class="primary-btn">生成预览</button>
         <button type="button" id="download-btn" class="download-btn" disabled>下载 .html</button>
@@ -53,8 +54,8 @@
             <span id="source-name" class="chip">未命名.md</span>
           </div>
           <div class="pane-actions">
+            <button type="button" id="download-source" class="mini-btn" disabled>下载 .md</button>
             <button type="button" id="insert-break-btn" class="mini-btn" title="在当前光标处插入分页符 ---">插入分页</button>
-            <span class="hint-text">单独一行 <code>---</code> 分页，前后留空行</span>
           </div>
         </div>
 
@@ -66,7 +67,12 @@
 
         <footer class="pane-footer">
           <span id="editor-stats">0 字符</span>
+          <span id="draft-status" role="status">编辑后自动保存到本机浏览器</span>
           <span id="asset-stats">未附加本地图片</span>
+          <label id="attach-label" class="file-btn mini-btn" hidden>
+            重新关联配图
+            <input id="attach-input" type="file" webkitdirectory multiple hidden>
+          </label>
         </footer>
       </section>
 
@@ -76,10 +82,15 @@
             <h2>幻灯片预览</h2>
             <span id="preview-status" class="status-badge status-idle">待生成</span>
           </div>
+          <select id="preview-mode" aria-label="预览设备">
+            <option value="desktop">演示 16∶9</option>
+            <option value="phone">手机竖屏</option>
+          </select>
           <span id="preview-meta" class="hint-text">点击「生成预览」查看分页效果</span>
         </div>
 
         <div id="alert-box" class="alert-box" hidden role="status" aria-live="polite"></div>
+        <div id="overflow-pages" class="overflow-pages" hidden aria-live="polite"></div>
 
         <div class="frame-shell">
           <div id="empty-preview" class="empty-preview">

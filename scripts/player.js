@@ -52,7 +52,7 @@
     const target = document.getElementById(id);
     const targetPage = target && slides.indexOf(target.closest(".slide"));
     if (target && targetPage >= 0) {
-      showSlide(targetPage, false);
+      showSlide(targetPage, updateHash);
       target.scrollIntoView({ block: "nearest" });
       return true;
     }
@@ -68,6 +68,11 @@
   }
 
   previous.addEventListener("click", () => showSlide(index - 1));
+  if (window.frameElement) {
+    document.addEventListener("preview-slide", ({ detail }) => {
+      if (Number.isInteger(detail)) showSlide(detail - 1, false);
+    });
+  }
   next.addEventListener("click", () => showSlide(index + 1));
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) {

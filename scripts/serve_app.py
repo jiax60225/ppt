@@ -19,12 +19,14 @@ from render_slides import (
     THEME_META,
     THEMES,
     auto_split_markdown,
+    referenced_image_paths,
     render_deck_bundle,
 )
 
 
 WEB_DIR = ROOT / "web"
 SAMPLE_SOURCE = ROOT / "sources/markdown-template.md"
+LAYOUT_SOURCE = ROOT / "sources/layout-showcase.md"
 MAX_REQUEST_BYTES = 20 * 1024 * 1024
 
 
@@ -39,6 +41,9 @@ def build_bootstrap_payload():
         "defaultDensity": "standard",
         "sampleTitle": SAMPLE_SOURCE.stem,
         "sampleMarkdown": sample_markdown,
+        "layoutTitle": LAYOUT_SOURCE.stem,
+        "layoutMarkdown": LAYOUT_SOURCE.read_text(encoding="utf-8-sig") if LAYOUT_SOURCE.is_file() else "",
+        "maxRequestBytes": MAX_REQUEST_BYTES,
     }
 
 
@@ -52,13 +57,22 @@ def get_split_options(payload, default_split_h3, default_max_lines):
     return split_h3, max_lines
 
 
-def render_from_payload(payload):
+def read_markdown(payload):
     if not isinstance(payload, dict):
         raise ValueError("请求体必须是 JSON 对象。")
 
     markdown = payload.get("markdown")
     if not isinstance(markdown, str) or not markdown.strip():
         raise ValueError("请先输入或导入 Markdown 内容。")
+    return markdown
+
+
+def image_paths_from_payload(payload):
+    return {"paths": referenced_image_paths(read_markdown(payload))}
+
+
+def render_from_payload(payload):
+    markdown = read_markdown(payload)
 
     theme = payload.get("theme") or "report-light"
     if not isinstance(theme, str) or theme not in THEMES:
@@ -102,12 +116,7 @@ def render_from_payload(payload):
 
 
 def split_from_payload(payload):
-    if not isinstance(payload, dict):
-        raise ValueError("请求体必须是 JSON 对象。")
-
-    markdown = payload.get("markdown")
-    if not isinstance(markdown, str) or not markdown.strip():
-        raise ValueError("请先输入或导入 Markdown 内容。")
+    markdown = read_markdown(payload)
 
     density = payload.get("density") or "standard"
     if not isinstance(density, str) or density not in DENSITIES:
@@ -191,6 +200,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         handlers = {
             "/api/render": render_from_payload,
+            "/api/image-paths": image_paths_from_payload,
             "/api/split": split_from_payload,
         }
         handler = handlers.get(route)
